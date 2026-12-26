@@ -1,5 +1,7 @@
 # BAJK — Bratislava Cycle Rush
 
+**Play now: https://bardulah.github.io/bratislava-cycle/**
+
 ![Old Town](docs/old-town.png)
 
 A pseudo-3D endless cycling game through Bratislava, Slovakia. Ride from the
