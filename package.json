@@ -1,0 +1,23 @@
+{
+  "name": "bajk-bratislava-cycle-rush",
+  "version": "1.0.0",
+  "main": "index.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "npm run test:unit && npm run test:browser",
+    "test:unit": "node test/smoke.test.mjs && node test/ghost.test.mjs && node test/director.test.mjs && node test/intensity.test.mjs && node test/input.test.mjs && node test/skyfx.test.mjs && node test/upgrades.test.mjs && node test/grind.test.mjs && node test/timeattack.test.mjs && node test/photofx.test.mjs",
+    "test:browser": "node test/browser.test.mjs",
+    "serve": "python -m http.server 8080"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "description": "BAJK — Bratislava Cycle Rush, a procedural pseudo-3D cycling game",
+  "devDependencies": {
+    "jsdom": "^27.0.1",
+    "canvas": "^3.2.5"
+  }
+}

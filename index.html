@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0d1b2a">
+  <meta name="description" content="BAJK — Bratislava Cycle Rush. A pseudo-3D cycling game through the streets of Bratislava, Slovakia.">
+  <title>BAJK — Bratislava Cycle Rush</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9A%B2%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" aria-label="BAJK game view: cycling through Bratislava"></canvas>
+
+    <!-- ============ HUD ============ -->
+    <div id="hud" class="hidden" aria-live="off">
+      <div class="hud-top-left">
+        <div class="hud-block">
+          <span class="hud-label">Speed</span>
+          <span id="hud-speed" class="hud-value">0</span><span class="hud-unit">km/h</span>
+        </div>
+        <div class="hud-block">
+          <span class="hud-label">Distance</span>
+          <span id="hud-distance" class="hud-value">0</span><span class="hud-unit">m</span>
+        </div>
+      </div>
+      <div class="hud-top-right">
+        <div class="hud-block hud-score-block">
+          <span class="hud-label">Score</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div id="hud-combo" class="hud-combo hidden">
+          <span id="hud-combo-x">x1</span>
+          <div class="combo-bar"><div id="hud-combo-fill"></div></div>
+        </div>
+      </div>
+      <div class="hud-bottom-left">
+        <div class="meter-row">
+          <span class="meter-icon" title="Condition">&#10084;&#65039;</span>
+          <div class="meter meter-condition"><div id="hud-condition-fill"></div></div>
+        </div>
+        <div class="meter-row">
+          <span class="meter-icon" title="Stamina">&#9889;</span>
+          <div class="meter meter-stamina"><div id="hud-stamina-fill"></div></div>
+        </div>
+        <div class="meter-row">
+          <span class="meter-icon" title="Boost">&#128640;</span>
+          <div class="meter meter-boost"><div id="hud-boost-fill"></div></div>
+        </div>
+      </div>
+      <div class="hud-bottom-right">
+        <div id="hud-weather" class="hud-chip" title="Weather">&#9728;&#65039; Clear</div>
+        <div id="hud-time" class="hud-chip" title="Time of day">&#9728;&#65039; Day</div>
+        <div id="hud-magnets" class="hud-chip" title="Fridge magnets collected">&#129522; 0</div>
+      </div>
+      <div id="hud-district-banner" class="district-banner hidden">
+        <div id="hud-district-name-sk">Staré Mesto</div>
+        <div id="hud-district-name-en">Old Town</div>
+      </div>
+      <div id="hud-toast" class="hud-toast hidden"></div>
+      <div id="hud-bell-hint" class="bell-hint hidden">Press <kbd>B</kbd> to ring bell</div>
+      <div id="hud-photo-prompt" class="photo-prompt hidden">&#128248; Press <kbd>C</kbd> to photograph <strong id="hud-photo-name"></strong> <span id="hud-photo-filter"></span> <span class="sk">F = filter</span></div>
+      <div id="hud-chain" class="hud-chain hidden">
+        <span id="hud-chain-text"></span>
+        <div class="combo-bar"><div id="hud-chain-fill"></div></div>
+      </div>
+      <div id="hud-ghost" class="hud-ghost hidden">
+        <span id="hud-ghost-text"></span>
+      </div>
+      <div id="hud-ta" class="hud-ta hidden">
+        <span id="hud-ta-time"></span>
+        <span id="hud-ta-cp"></span>
+      </div>
+      <div id="hud-achievement-toast" class="achievement-toast hidden">
+        <span id="hud-achievement-icon">&#127942;</span>
+        <div>
+          <div class="achievement-title">Achievement unlocked!</div>
+          <div id="hud-achievement-name"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ Touch controls ============ -->
+    <div id="touch-controls" class="hidden" aria-hidden="true">
+      <div class="touch-left">
+        <button id="touch-left-btn" class="touch-btn" aria-label="Steer left">&#9664;</button>
+        <button id="touch-right-btn" class="touch-btn" aria-label="Steer right">&#9654;</button>
+      </div>
+      <div class="touch-right">
+        <button id="touch-hop-btn" class="touch-btn touch-action" aria-label="Bunny hop">HOP</button>
+        <button id="touch-sprint-btn" class="touch-btn touch-action" aria-label="Sprint">SPR</button>
+        <button id="touch-wheelie-btn" class="touch-btn touch-action" aria-label="Wheelie">WHL</button>
+        <button id="touch-bell-btn" class="touch-btn touch-action" aria-label="Ring bell">BEL</button>
+        <button id="touch-brake-btn" class="touch-btn touch-action" aria-label="Brake">BRK</button>
+      </div>
+    </div>
+
+    <!-- ============ Screens ============ -->
+    <div id="screen-loading" class="screen">
+      <div class="loading-box">
+        <div class="logo-small">BAJK</div>
+        <div class="loading-bar"><div id="loading-fill"></div></div>
+        <div id="loading-text">Inflating tyres…</div>
+      </div>
+    </div>
+
+    <div id="screen-menu" class="screen hidden">
+      <div class="menu-wrap">
+        <h1 class="game-logo">BAJK<span class="logo-sub">Bratislava Cycle Rush</span></h1>
+        <p class="menu-tagline">Pedal through Staré Mesto, along the Danube, past the paneláky — and up to the castle.</p>
+        <nav class="menu-buttons">
+          <button id="btn-ride" class="btn btn-primary">Ride! <span class="btn-sk">Ideme!</span></button>
+          <button id="btn-daily" class="btn">Daily Challenge <span id="daily-streak" class="btn-note"></span></button>
+          <button id="btn-timeattack" class="btn">Time Attack <span id="menu-ta-best" class="btn-note"></span></button>
+          <button id="btn-garage" class="btn">Garage <span id="garage-magnets" class="btn-note">&#129522; 0</span></button>
+          <button id="btn-achievements" class="btn">Achievements <span id="achievements-count" class="btn-note">0/17</span></button>
+          <button id="btn-gallery" class="btn">Photo Album <span id="gallery-count" class="btn-note">0</span></button>
+          <button id="btn-howto" class="btn">How to Play</button>
+          <button id="btn-settings" class="btn">Settings</button>
+        </nav>
+        <div class="menu-footer">
+          <span id="menu-best">Best: —</span>
+          <span class="menu-sep">·</span>
+          <span id="menu-lifetime">0 km ridden</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="screen-garage" class="screen hidden">
+      <div class="panel wide">
+        <h2>Garage <span class="panel-sk">Garáž</span></h2>
+        <p class="panel-sub">Spend fridge magnets (&#129522;) on bikes. Each rides differently.</p>
+        <div id="garage-list" class="garage-list"></div>
+        <div id="garage-upgrades" class="garage-upgrades"></div>
+        <div class="panel-actions">
+          <button id="btn-garage-back" class="btn">Back</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="screen-howto" class="screen hidden">
+      <div class="panel wide">
+        <h2>How to Play <span class="panel-sk">Ako na to</span></h2>
+        <div class="howto-grid">
+          <div class="howto-col">
+            <h3>Controls</h3>
+            <table class="keys-table">
+              <tr><td><kbd>&#8592;</kbd> <kbd>&#8594;</kbd> / <kbd>A</kbd> <kbd>D</kbd></td><td>Steer</td></tr>
+              <tr><td><kbd>&#8593;</kbd> / <kbd>W</kbd></td><td>Sprint — drains stamina faster at speed; at zero you're <strong>exhausted</strong> until it recovers to 30%</td></tr>
+              <tr><td><kbd>&#8595;</kbd> / <kbd>S</kbd></td><td>Brake</td></tr>
+              <tr><td><kbd>Space</kbd></td><td>Bunny hop — clear potholes, rails, kerbs</td></tr>
+              <tr><td><kbd>Shift</kbd> (hold)</td><td>Wheelie — charges boost, earns style, less grip</td></tr>
+              <tr><td><kbd>B</kbd></td><td>Ring bell — pedestrians jump aside</td></tr>
+              <tr><td><kbd>C</kbd></td><td>Photograph a landmark (when the prompt appears) — slow-mo + points</td></tr>
+              <tr><td><kbd>P</kbd> / <kbd>Esc</kbd></td><td>Pause</td></tr>
+              <tr><td><kbd>M</kbd></td><td>Mute</td></tr>
+            </table>
+            <p class="howto-note">On touch screens, on-screen buttons appear automatically.</p>
+          </div>
+          <div class="howto-col">
+            <h3>Score big</h3>
+            <ul class="howto-list">
+              <li><strong>Near-misses</strong> at speed build your combo multiplier up to <strong>x8</strong>. Don't let it drop!</li>
+              <li><strong>Draft</strong> behind cars and trams to fill your boost for free. When the boost meter fills up, it fires automatically.</li>
+              <li><strong>Wheelies</strong> and clean <strong>hops</strong> over obstacles earn style points.</li>
+              <li><strong>Chain tricks</strong> within 2.5 s of each other — Manual → Air → Close Call → Draft — for a growing chain multiplier up to <strong>x2.5</strong>.</li>
+              <li><strong>Photograph landmarks</strong> with <kbd>C</kbd> for bonus points — they land in your Photo Album. Press <kbd>F</kbd> to cycle filters (Noir, Sepia, Sunset, Slovak).</li>
+              <li><strong>Grind rails</strong> — hold <kbd>Shift</kbd> over tram rails at speed for sparks and points.</li>
+              <li><strong>Time Attack</strong> — a 3 km sprint against the clock from the main menu; checkpoints every 500 m, medals at 4:00 / 4:30 / 5:20.</li>
+              <li><strong>Upgrade your bike</strong> — spend magnets in the Garage on speed, handling and stamina tiers (3 tiers each).</li>
+              <li>Grab <strong>bryndzové halušky</strong> &#129379; to refill stamina, <strong>magnets</strong> &#129522; to unlock bikes, and <strong>slivovica</strong> &#127870; for a risky boost.</li>
+              <li>Ride at <strong>night</strong> or in <strong>fog</strong> for score multipliers — if you dare.</li>
+              <li>Reach the <strong>castle hill</strong> and <strong>Devín</strong> for big district bonuses.</li>
+            </ul>
+            <h3>Survive</h3>
+            <ul class="howto-list">
+              <li>Your <strong>condition</strong> bar is your life. Trams hurt most. At zero, the ride ends.</li>
+              <li><strong>Rain</strong> means longer braking and slippery cobblestones. <strong>Wind</strong> pushes you sideways on the embankment.</li>
+              <li>Hop over <strong>tram rails</strong> — crossing them at speed without a hop can wipe you out.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="panel-actions">
+          <button id="btn-howto-back" class="btn">Back</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="screen-achievements" class="screen hidden">
+      <div class="panel wide">
+        <h2>Achievements <span class="panel-sk">Úspechy</span> <span id="achievements-progress" class="panel-sk"></span></h2>
+        <div id="achievements-grid" class="achievements-grid"></div>
+        <div class="panel-actions">
+          <button id="btn-achievements-back" class="btn">Back</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="screen-gallery" class="screen hidden">
+      <div class="panel wide">
+        <h2>Photo Album <span class="panel-sk">Fotoalbum</span></h2>
+        <p class="panel-sub">Landmarks you've photographed while riding. Press <kbd>C</kbd> near a landmark to add more.</p>
+        <div id="gallery-grid" class="gallery-grid"></div>
+        <div class="panel-actions">
+          <button id="btn-gallery-back" class="btn">Back</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="screen-settings" class="screen hidden">
+      <div class="panel">
+        <h2>Settings <span class="panel-sk">Nastavenia</span></h2>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Master volume</span>
+            <input type="range" id="set-master" min="0" max="100" step="1">
+          </label>
+          <label class="setting-row">
+            <span>Music volume</span>
+            <input type="range" id="set-music" min="0" max="100" step="1">
+          </label>
+          <label class="setting-row">
+            <span>Effects volume</span>
+            <input type="range" id="set-sfx" min="0" max="100" step="1">
+          </label>
+          <label class="setting-row">
+            <span>Graphics quality</span>
+            <select id="set-quality">
+              <option value="auto">Auto</option>
+              <option value="high">High</option>
+              <option value="low">Low (faster)</option>
+            </select>
+          </label>
+          <label class="setting-row">
+            <span>Screen shake</span>
+            <input type="checkbox" id="set-shake">
+          </label>
+          <label class="setting-row">
+            <span>Show speed lines</span>
+            <input type="checkbox" id="set-speedlines">
+          </label>
+          <label class="setting-row">
+            <span>Reduce flashing <span class="sk">(photosensitivity safe)</span></span>
+            <input type="checkbox" id="set-reduceflash">
+          </label>
+        </div>
+        <div class="panel-actions">
+          <button id="btn-settings-back" class="btn">Back</button>
+          <button id="btn-reset-data" class="btn btn-danger">Reset all progress</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="screen-pause" class="screen hidden">
+      <div class="panel">
+        <h2>Paused <span class="panel-sk">Pauza</span></h2>
+        <p class="panel-sub" id="pause-stats"></p>
+        <div class="panel-actions column">
+          <button id="btn-resume" class="btn btn-primary">Resume</button>
+          <button id="btn-pause-settings" class="btn">Settings</button>
+          <button id="btn-quit" class="btn btn-danger">End ride</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="screen-results" class="screen hidden">
+      <div class="panel wide">
+        <h2 id="results-title">Ride Over <span class="panel-sk">Koniec jazdy</span></h2>
+        <div id="results-newbest" class="newbest hidden">New personal best!</div>
+        <div class="results-grid">
+          <div class="results-col">
+            <div class="result-row"><span>Distance</span><strong id="res-distance">0 m</strong></div>
+            <div class="result-row"><span>Top speed</span><strong id="res-topspeed">0 km/h</strong></div>
+            <div class="result-row"><span>District reached</span><strong id="res-district">—</strong></div>
+            <div class="result-row"><span>Best combo</span><strong id="res-combo">x1</strong></div>
+            <div class="result-row"><span>Near-misses</span><strong id="res-nearmiss">0</strong></div>
+            <div class="result-row"><span>Halušky eaten</span><strong id="res-halusky">0</strong></div>
+          </div>
+          <div class="results-col">
+            <div class="result-row big"><span>Score</span><strong id="res-score">0</strong></div>
+            <div class="result-row"><span>&#129522; Magnets collected</span><strong id="res-magnets">0</strong></div>
+            <div class="result-row"><span>&#129522; Magnet bonus</span><strong id="res-magnetbonus">+0</strong></div>
+            <div id="res-unlocks" class="res-unlocks"></div>
+            <div id="results-ta" class="results-ta hidden"></div>
+          </div>
+        </div>
+        <div id="results-leaderboard" class="leaderboard"></div>
+        <div class="panel-actions">
+          <button id="btn-ride-again" class="btn btn-primary">Ride again</button>
+          <button id="btn-results-menu" class="btn">Main menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
